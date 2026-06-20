@@ -1,0 +1,1195 @@
+﻿<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>英会話メーカー - AI英会話シミュレーター</title>
+    <!-- Tailwind CSS (CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js" crossorigin></script>
+    <script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel Standalone (CDN) -->
+    <script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.23.5/babel.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f9fafb;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // -------------------------------------------------------------
+        // API KEY & ENV CONSTANTS
+        // -------------------------------------------------------------
+        const apiKey = ""; // 実行環境から自動注入されます
+
+        // 音声一覧の定義
+        const VOICES = [
+            { voiceName: "Puck", description: "活発な男の子の声（少年風）" },
+            { voiceName: "Autonoe", description: "可愛らしい女の子の声（少女風）" },
+            { voiceName: "Aoede", description: "明るく元気な女の子の声（少女風）" },
+            { voiceName: "Zephyr", description: "爽やかで若々しい男性の声" },
+            { voiceName: "Kore", description: "落ち着いた上品な女性の声" },
+            { voiceName: "Leda", description: "柔らかく優しい女性の声" },
+            { voiceName: "Despina", description: "やや低めの落ち着いた女性の声" },
+            { voiceName: "Callirrhoe", description: "知的で明瞭な女性の声" },
+            { voiceName: "Pulcherrima", description: "芯のあるはっきりとした女性の声" },
+            { voiceName: "Fenrir", description: "深みのある力強い男性の声" },
+            { voiceName: "Charon", description: "低く響く重厚な男性の声" },
+            { voiceName: "Orus", description: "落ち着きのある説得力のある男性の声" },
+            { voiceName: "Enceladus", description: "威厳のある渋い男性の声" },
+            { voiceName: "Algenib", description: "張りのある明るい男性の声" }
+        ];
+
+        // -------------------------------------------------------------
+        // SVG ICONS (Lucide React Equivalent)
+        // -------------------------------------------------------------
+        const Icons = {
+            Sparkles: () => (
+                <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9.813 15.904L9 21L7.188 15.904L2 15L7.188 14.096L9 9L9.813 14.096L15 15L9.813 15.904ZM19.071 4.929l-.707 1.993l-1.993.707l1.993.707l.707 1.993l.707-1.993l1.993-.707l-1.993-.707l-.707-1.993z" />
+                </svg>
+            ),
+            Volume2: ({ className = "w-5 h-5" }) => (
+                <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                </svg>
+            ),
+            Plus: () => (
+                <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+            ),
+            Trash: () => (
+                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            ),
+            Download: () => (
+                <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+            ),
+            Wand: () => (
+                <svg className="w-5 h-5 inline-block mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z" />
+                </svg>
+            ),
+            Spinner: ({ className = "w-5 h-5 mr-2" }) => (
+                <svg className={`animate-spin ${className}`} fill="none" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+            )
+        };
+
+        // -------------------------------------------------------------
+        // HELPER FUNCTIONS
+        // -------------------------------------------------------------
+        const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+        // 指数バックオフ付きリトライ
+        async function retryWithBackoff(fn) {
+            let delay = 1000;
+            for (let i = 0; i < 4; i++) {
+                try {
+                    return await fn();
+                } catch (error) {
+                    if (i === 3) throw error;
+                    await sleep(delay);
+                    delay *= 2;
+                }
+            }
+        }
+
+        // Base64 & ArrayBufferの相互変換 (キャッシュ・API送配信用)
+        function arrayBufferToBase64(buffer) {
+            let binary = '';
+            const bytes = new Uint8Array(buffer);
+            const len = bytes.byteLength;
+            for (let i = 0; i < len; i++) {
+                binary += String.fromCharCode(bytes[i]);
+            }
+            return window.btoa(binary);
+        }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) {
+                bytes[i] = binaryString.charCodeAt(i);
+            }
+            return bytes.buffer;
+        }
+
+        // PCM16（Gemini TTSから返ってくる L16 / 16000Hz）データを AudioBuffer に変換
+        function pcmToAudioBuffer(pcmBuffer, sampleRate = 16000) {
+            const dataView = new DataView(pcmBuffer);
+            const numSamples = pcmBuffer.byteLength / 2;
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const audioBuffer = audioCtx.createBuffer(1, numSamples, sampleRate);
+            const channelData = audioBuffer.getChannelData(0);
+
+            for (let i = 0; i < numSamples; i++) {
+                const sample = dataView.getInt16(i * 2, true); // リトルエンディアン
+                channelData[i] = sample / 32768.0;
+            }
+            return audioBuffer;
+        }
+
+        // 指定秒数の無音オーディオブッファを生成する
+        function createSilenceBuffer(seconds, sampleRate = 16000) {
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            return audioCtx.createBuffer(1, sampleRate * seconds, sampleRate);
+        }
+
+        // 複数の AudioBuffer を結合する
+        function mergeAudioBuffers(buffers) {
+            if (buffers.length === 0) return null;
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const sampleRate = buffers[0].sampleRate;
+            let totalLength = 0;
+            for (const buffer of buffers) {
+                totalLength += buffer.length;
+            }
+
+            const combinedBuffer = audioCtx.createBuffer(1, totalLength, sampleRate);
+            const channelData = combinedBuffer.getChannelData(0);
+
+            let offset = 0;
+            for (const buffer of buffers) {
+                channelData.set(buffer.getChannelData(0), offset);
+                offset += buffer.length;
+            }
+            return combinedBuffer;
+        }
+
+        // AudioBufferをWAV Blobに変換する
+        function audioBufferToWav(buffer) {
+            const numOfChan = buffer.numberOfChannels;
+            const sampleRate = buffer.sampleRate;
+            const format = 1; // PCM
+            const bitDepth = 16;
+            let result;
+
+            if (numOfChan === 1) {
+                result = interleave(buffer.getChannelData(0));
+            } else {
+                result = interleave(buffer.getChannelData(0), buffer.getChannelData(1));
+            }
+
+            const bufferLength = result.length * 2;
+            const arrayBuffer = new ArrayBuffer(44 + bufferLength);
+            const view = new DataView(arrayBuffer);
+
+            // RIFF identifier
+            writeString(view, 0, 'RIFF');
+            // file length
+            view.setUint32(4, 36 + bufferLength, true);
+            // RIFF type
+            writeString(view, 8, 'WAVE');
+            // format chunk identifier
+            writeString(view, 12, 'fmt ');
+            // format chunk length
+            view.setUint32(16, 16, true);
+            // sample format (raw)
+            view.setUint16(20, format, true);
+            // channel count
+            view.setUint16(22, numOfChan, true);
+            // sample rate
+            view.setUint32(24, sampleRate, true);
+            // byte rate (sample rate * block align)
+            view.setUint32(28, sampleRate * numOfChan * (bitDepth / 8), true);
+            // block align (channel count * bytes per sample)
+            view.setUint16(32, numOfChan * (bitDepth / 8), true);
+            // bits per sample
+            view.setUint16(34, bitDepth, true);
+            // data chunk identifier
+            writeString(view, 36, 'data');
+            // data chunk length
+            view.setUint32(40, bufferLength, true);
+
+            // write PCM samples
+            floatTo16BitPCM(view, 44, result);
+
+            return new Blob([view], { type: 'audio/wav' });
+
+            function floatTo16BitPCM(output, offset, input) {
+                for (let i = 0; i < input.length; i++, offset += 2) {
+                    let s = Math.max(-1, Math.min(1, input[i]));
+                    output.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+                }
+            }
+
+            function interleave(inputL, inputR) {
+                if (!inputR) return inputL;
+                const length = inputL.length + inputR.length;
+                const result = new Float32Array(length);
+                let index = 0;
+                let inputIndex = 0;
+                while (index < length) {
+                    result[index++] = inputL[inputIndex];
+                    result[index++] = inputR[inputIndex];
+                    inputIndex++;
+                }
+                return result;
+            }
+
+            function writeString(view, offset, string) {
+                for (let i = 0; i < string.length; i++) {
+                    view.setUint8(offset + i, string.charCodeAt(i));
+                }
+            }
+        }
+
+        // LameJSを動的インポートする
+        function loadLameJs() {
+            return new Promise((resolve, reject) => {
+                if (window.lamejs) {
+                    resolve();
+                    return;
+                }
+                const script = document.createElement('script');
+                script.src = "https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js";
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('LameJSの読み込みに失敗しました'));
+                document.head.appendChild(script);
+            });
+        }
+
+        // AudioBufferをMP3 Blobに変換する
+        async function audioBufferToMp3(audioBuffer) {
+            await loadLameJs();
+            const channels = audioBuffer.numberOfChannels;
+            const sampleRate = audioBuffer.sampleRate;
+            const mp3encoder = new lamejs.Mp3Encoder(channels, sampleRate, 128); // 128kbps
+
+            const samples = audioBuffer.getChannelData(0);
+            const sampleLen = samples.length;
+            const numSamples = 1152;
+            const mp3Data = [];
+
+            // 16bit PCMへ変換
+            const int16Samples = new Int16Array(sampleLen);
+            for (let i = 0; i < sampleLen; i++) {
+                let s = Math.max(-1, Math.min(1, samples[i]));
+                int16Samples[i] = s < 0 ? s * 0x8000 : s * 0x7FFF;
+            }
+
+            for (let i = 0; i < sampleLen; i += numSamples) {
+                const chunk = int16Samples.subarray(i, i + numSamples);
+                const mp3buf = mp3encoder.encodeBuffer(chunk);
+                if (mp3buf.length > 0) {
+                    mp3Data.push(mp3buf);
+                }
+            }
+            const mp3buf = mp3encoder.flush();
+            if (mp3buf.length > 0) {
+                mp3Data.push(mp3buf);
+            }
+
+            return new Blob(mp3Data, { type: 'audio/mp3' });
+        }
+
+        // ダウンロード処理
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // -------------------------------------------------------------
+        // MAIN REACT COMPONENT
+        // -------------------------------------------------------------
+        function App() {
+            // ステートの定義（ローカルストレージからの復元）
+            const [speakers, setSpeakers] = React.useState(() => {
+                const saved = localStorage.getItem('es_speakers');
+                return saved ? JSON.parse(saved) : [
+                    { id: "spk-1", name: "Speaker1", voiceName: "Puck" },
+                    { id: "spk-2", name: "Speaker2", voiceName: "Autonoe" },
+                    { id: "spk-3", name: "Speaker3", voiceName: "Aoede" },
+                    { id: "spk-4", name: "Speaker4", voiceName: "Zephyr" }
+                ];
+            });
+
+            const [speakerCount, setSpeakerCount] = React.useState(() => {
+                const saved = localStorage.getItem('es_speaker_count');
+                return saved ? parseInt(saved, 10) : 2;
+            });
+
+            const [theme, setTheme] = React.useState(() => {
+                return localStorage.getItem('es_theme') || "Airport check-in";
+            });
+
+            const [conversations, setConversations] = React.useState(() => {
+                const saved = localStorage.getItem('es_conversations');
+                return saved ? JSON.parse(saved) : [
+                    { id: "line-1", speaker: "Speaker1", text: "Excuse me, where is the check-in counter for flight NH201?" },
+                    { id: "line-2", speaker: "Speaker2", text: "It's on row D, just right behind those elevators." }
+                ];
+            });
+
+            const [playbackRate, setPlaybackRate] = React.useState(() => {
+                const saved = localStorage.getItem('es_playback_rate');
+                return saved ? parseFloat(saved) : 1.0;
+            });
+
+            // 共通UIステート
+            const [isLoading, setIsLoading] = React.useState(false);
+            const [loadingProgress, setLoadingProgress] = React.useState("");
+            const [toasts, setToasts] = React.useState([]);
+            const [previewPlayingVoice, setPreviewPlayingVoice] = React.useState(null);
+            const [audioUrl, setAudioUrl] = React.useState(null);
+            const [combinedAudioBuffer, setCombinedAudioBuffer] = React.useState(null);
+
+            // トースト通知関数
+            const showToast = (message, type = "info") => {
+                const id = Date.now() + Math.random().toString(36).substring(2, 5);
+                setToasts(prev => [...prev, { id, message, type }]);
+                setTimeout(() => {
+                    setToasts(prev => prev.filter(t => t.id !== id));
+                }, 4000);
+            };
+
+            // 状態が変更されるたびにlocalStorageへ保存
+            React.useEffect(() => {
+                localStorage.setItem('es_speakers', JSON.stringify(speakers));
+            }, [speakers]);
+
+            React.useEffect(() => {
+                localStorage.setItem('es_speaker_count', speakerCount.toString());
+            }, [speakerCount]);
+
+            React.useEffect(() => {
+                localStorage.setItem('es_theme', theme);
+            }, [theme]);
+
+            React.useEffect(() => {
+                localStorage.setItem('es_conversations', JSON.stringify(conversations));
+            }, [conversations]);
+
+            React.useEffect(() => {
+                localStorage.setItem('es_playback_rate', playbackRate.toString());
+            }, [playbackRate]);
+
+            // 話者選択肢の取得 (現在選択されている人数分)
+            const activeSpeakers = speakers.slice(0, speakerCount);
+
+            // 話者プロパティ変更
+            const handleSpeakerChange = (index, field, value) => {
+                setSpeakers(prev => {
+                    const next = [...prev];
+                    next[index] = { ...next[index], [field]: value };
+                    return next;
+                });
+            };
+
+            // -------------------------------------------------------------
+            // API CALLS: TTS (音声生成)
+            // -------------------------------------------------------------
+            const generateTTS = async (text, voiceName) => {
+                const systemPrompt = ""; // TTSはgenerateContentに直接テキストを送ります
+                const prompt = `Say: ${text}`;
+                
+                // キャッシュの確認 (試聴用のみ、または通常の呼び出しでも同一テキスト・音声であれば活用可能)
+                const cacheKey = `voice-preview-${voiceName}-${btoa(encodeURIComponent(text))}`;
+                const cachedData = localStorage.getItem(cacheKey);
+                if (cachedData) {
+                    return base64ToArrayBuffer(cachedData);
+                }
+
+                const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`, {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        contents: [{ parts: [{ text: prompt }] }],
+                        generationConfig: {
+                            responseModalities: ["AUDIO"],
+                            speechConfig: {
+                                voiceConfig: {
+                                    prebuiltVoiceConfig: {
+                                        voiceName: voiceName
+                                    }
+                                }
+                            }
+                        },
+                        model: "gemini-2.5-flash-preview-tts"
+                    })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`TTS APIエラー: ${response.status} - ${errText}`);
+                }
+
+                const result = await response.json();
+                const pcmBase64 = result.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+                if (!pcmBase64) {
+                    throw new Error("音声データの取得に失敗しました。レスポンスが空です。");
+                }
+
+                // キャッシュに保存
+                localStorage.setItem(cacheKey, pcmBase64);
+
+                return base64ToArrayBuffer(pcmBase64);
+            };
+
+            // 試聴機能の実行
+            const playPreview = async (voiceName) => {
+                if (previewPlayingVoice) return;
+                setPreviewPlayingVoice(voiceName);
+                const sampleText = "Hello, nice to meet you. This is my sample voice.";
+                
+                try {
+                    const arrayBuffer = await retryWithBackoff(() => generateTTS(sampleText, voiceName));
+                    const audioBuffer = pcmToAudioBuffer(arrayBuffer);
+                    
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const source = audioCtx.createBufferSource();
+                    source.buffer = audioBuffer;
+                    source.playbackRate.value = playbackRate;
+                    source.connect(audioCtx.destination);
+                    source.start(0);
+                    source.onended = () => {
+                        setPreviewPlayingVoice(null);
+                    };
+                } catch (error) {
+                    console.error(error);
+                    showToast(`試聴の生成中にエラーが発生しました: ${error.message}`, "error");
+                    setPreviewPlayingVoice(null);
+                }
+            };
+
+            // -------------------------------------------------------------
+            // API CALLS: Text Generation (会話作成)
+            // -------------------------------------------------------------
+            const generateConversation = async () => {
+                if (!theme.trim()) {
+                    showToast("テーマを入力してください", "warning");
+                    return;
+                }
+                setIsLoading(true);
+                setLoadingProgress("AIで会話文を生成しています...");
+
+                const speakerNames = activeSpeakers.map(s => s.name);
+                const systemPrompt = `You are a professional dialogue generator. Create a natural English conversation for ${speakerCount} speakers named: ${speakerNames.join(', ')}.
+The theme is: "${theme}".
+Generate between 4 to 8 turns.
+You must output ONLY a valid JSON array and absolutely nothing else. No markdown wrappers, no backticks, just the raw JSON.
+Each object in the array must strictly have "speaker" (exactly one of the provided names) and "text" (English text) properties.
+Example:
+[
+  {"speaker":"${speakerNames[0]}", "text":"Hello!"},
+  {"speaker":"${speakerNames[1]}", "text":"Hi there."}
+]`;
+
+                const payload = {
+                    contents: [{ parts: [{ text: `Create a conversation about "${theme}" with ${speakerNames.join(', ')}.` }] }],
+                    systemInstruction: { parts: [{ text: systemPrompt }] },
+                    generationConfig: {
+                        responseMimeType: "application/json"
+                    }
+                };
+
+                try {
+                    const res = await retryWithBackoff(async () => {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(payload)
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    });
+
+                    const rawText = res.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsed = JSON.parse(rawText.trim());
+
+                    if (Array.isArray(parsed)) {
+                        const formatted = parsed.map((item, idx) => ({
+                            id: `line-${Date.now()}-${idx}`,
+                            speaker: speakerNames.includes(item.speaker) ? item.speaker : speakerNames[0],
+                            text: item.text
+                        }));
+                        setConversations(formatted);
+                        showToast("会話の作成が完了しました！", "success");
+                    } else {
+                        throw new Error("返却されたデータが配列ではありません");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    showToast(`会話作成に失敗しました: ${error.message}`, "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            // -------------------------------------------------------------
+            // 会話の編集ロジック
+            // -------------------------------------------------------------
+            const handleLineChange = (id, field, value) => {
+                setConversations(prev => prev.map(line => line.id === id ? { ...line, [field]: value } : line));
+            };
+
+            const addLine = () => {
+                const lastLine = conversations[conversations.length - 1];
+                let nextSpeaker = activeSpeakers[0].name;
+                if (lastLine) {
+                    const lastIdx = activeSpeakers.findIndex(s => s.name === lastLine.speaker);
+                    if (lastIdx !== -1 && lastIdx < activeSpeakers.length - 1) {
+                        nextSpeaker = activeSpeakers[lastIdx + 1].name;
+                    }
+                }
+                setConversations(prev => [
+                    ...prev,
+                    { id: `line-${Date.now()}`, speaker: nextSpeaker, text: "" }
+                ]);
+            };
+
+            const removeLine = (id) => {
+                setConversations(prev => prev.filter(line => line.id !== id));
+            };
+
+            // 続きを提案する API
+            const suggestNextLine = async () => {
+                if (conversations.length === 0) {
+                    showToast("会話履歴がありません。まずは会話を開始してください。", "warning");
+                    return;
+                }
+                setIsLoading(true);
+                setLoadingProgress("次の発言を考案中...");
+
+                const speakerNames = activeSpeakers.map(s => s.name);
+                const currentHistoryJson = JSON.stringify(conversations.map(c => ({ speaker: c.speaker, text: c.text })));
+
+                const systemPrompt = `You are a scriptwriter continuing a dialogue. 
+Analyze the existing dialogue:
+${currentHistoryJson}
+Suggest the exact next 1 single dialogue turn.
+The next turn must be spoken by one of: ${speakerNames.join(', ')}.
+You must respond with ONLY a valid JSON object of the single turn, containing keys "speaker" and "text" and absolutely nothing else.
+Example:
+{"speaker": "${speakerNames[0]}", "text": "That sounds perfect!"}`;
+
+                try {
+                    const res = await retryWithBackoff(async () => {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: "Suggest the next line." }] }],
+                                systemInstruction: { parts: [{ text: systemPrompt }] },
+                                generationConfig: { responseMimeType: "application/json" }
+                            })
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    });
+
+                    const rawText = res.candidates?.[0]?.content?.parts?.[0]?.text;
+                    const parsed = JSON.parse(rawText.trim());
+
+                    if (parsed && parsed.speaker && parsed.text) {
+                        setConversations(prev => [
+                            ...prev,
+                            {
+                                id: `line-${Date.now()}`,
+                                speaker: speakerNames.includes(parsed.speaker) ? parsed.speaker : speakerNames[0],
+                                text: parsed.text
+                            }
+                        ]);
+                        showToast("次の発言を追加しました", "success");
+                    } else {
+                        throw new Error("不適切なJSONレスポンス形式です");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    showToast(`提案の取得に失敗しました: ${error.message}`, "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            // 特定行の英語改善 API
+            const improveEnglish = async (lineId, currentText) => {
+                if (!currentText.trim()) {
+                    showToast("英語のテキストが入力されていません", "warning");
+                    return;
+                }
+                setIsLoading(true);
+                setLoadingProgress("英語の表現を洗練させています...");
+
+                const systemPrompt = `You are an expert English polisher. 
+Improve the following English sentence to sound more natural, native-like, grammatically correct, while strictly keeping its original meaning and context.
+Input sentence: "${currentText}"
+Output ONLY the improved sentence. No explanations, no quotes, no extra words.`;
+
+                try {
+                    const res = await retryWithBackoff(async () => {
+                        const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({
+                                contents: [{ parts: [{ text: currentText }] }],
+                                systemInstruction: { parts: [{ text: systemPrompt }] }
+                            })
+                        });
+                        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                        return response.json();
+                    });
+
+                    const improvedText = res.candidates?.[0]?.content?.parts?.[0]?.text;
+                    if (improvedText) {
+                        handleLineChange(lineId, "text", improvedText.trim());
+                        showToast("表現を改善しました！", "success");
+                    } else {
+                        throw new Error("空の返答を受信しました");
+                    }
+                } catch (error) {
+                    console.error(error);
+                    showToast(`英語の改善に失敗しました: ${error.message}`, "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            // -------------------------------------------------------------
+            // 音声生成とダウンロード
+            // -------------------------------------------------------------
+            const generateFullAudio = async () => {
+                if (conversations.length === 0) {
+                    showToast("生成する会話文がありません", "warning");
+                    return;
+                }
+
+                setIsLoading(true);
+                setCombinedAudioBuffer(null);
+                if (audioUrl) URL.revokeObjectURL(audioUrl);
+                setAudioUrl(null);
+
+                const totalLines = conversations.length;
+                const buffers = [];
+
+                try {
+                    for (let i = 0; i < totalLines; i++) {
+                        const line = conversations[i];
+                        setLoadingProgress(`音声生成中... (${i + 1} / ${totalLines} 行目)`);
+
+                        // 該当する話者の音声割り当てを取得
+                        const speakerConfig = activeSpeakers.find(s => s.name === line.speaker);
+                        const voiceName = speakerConfig ? speakerConfig.voiceName : "Puck";
+
+                        // TTS生成
+                        const arrayBuffer = await retryWithBackoff(() => generateTTS(line.text, voiceName));
+                        const lineBuffer = pcmToAudioBuffer(arrayBuffer);
+                        buffers.push(lineBuffer);
+
+                        // 最終行以外は0.5秒の無音(Silence)を挿入
+                        if (i < totalLines - 1) {
+                            buffers.push(createSilenceBuffer(0.5));
+                        }
+
+                        // API負荷防止とリクエスト制限回避のため1500msのスリープ
+                        await sleep(1500);
+                    }
+
+                    setLoadingProgress("音声を結合しています...");
+                    const mergedBuffer = mergeAudioBuffers(buffers);
+                    setCombinedAudioBuffer(mergedBuffer);
+
+                    // オフラインコンテキストによる再生速度(playbackRate)の適用レンダリング
+                    await renderAndSetAudio(mergedBuffer, playbackRate);
+
+                    showToast("すべての音声生成が完了しました！", "success");
+                } catch (error) {
+                    console.error(error);
+                    showToast(`音声生成中にエラーが発生しました: ${error.message}`, "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            // 指定された倍速をオフラインレンダリングに適用し、audioタグ用のURLを作成する
+            const renderAndSetAudio = async (baseBuffer, rate) => {
+                if (!baseBuffer) return;
+                
+                // 再生速度が等倍(1.0)ならそのままWAV化してセット
+                if (rate === 1.0) {
+                    const wavBlob = audioBufferToWav(baseBuffer);
+                    const url = URL.createObjectURL(wavBlob);
+                    setAudioUrl(url);
+                    return;
+                }
+
+                // 速度変更を適用するためOfflineAudioContextを利用する
+                // レンダリング後のサンプル数 = 元のサンプル数 / 再生速度
+                const sampleRate = baseBuffer.sampleRate;
+                const outLength = Math.floor(baseBuffer.length / rate);
+                
+                const offlineCtx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(
+                    1, 
+                    outLength, 
+                    sampleRate
+                );
+
+                const source = offlineCtx.createBufferSource();
+                source.buffer = baseBuffer;
+                source.playbackRate.value = rate;
+                source.connect(offlineCtx.destination);
+                source.start(0);
+
+                const renderedBuffer = await offlineCtx.startRendering();
+                const wavBlob = audioBufferToWav(renderedBuffer);
+                const url = URL.createObjectURL(wavBlob);
+                setAudioUrl(url);
+            };
+
+            // 再生速度変更時の処理
+            const handlePlaybackRateChange = async (newRate) => {
+                setPlaybackRate(newRate);
+                if (combinedAudioBuffer) {
+                    setIsLoading(true);
+                    setLoadingProgress("再生速度を適用中...");
+                    try {
+                        await renderAndSetAudio(combinedAudioBuffer, newRate);
+                    } catch (e) {
+                        showToast("再生速度の反映に失敗しました", "error");
+                    } finally {
+                        setIsLoading(false);
+                        setLoadingProgress("");
+                    }
+                }
+            };
+
+            // WAV形式でダウンロード
+            const downloadWav = async () => {
+                if (!combinedAudioBuffer) return;
+                setIsLoading(true);
+                setLoadingProgress("WAVファイルを書き出し中...");
+                try {
+                    // 現在の再生倍速を考慮してOfflineAudioContextでレンダリング
+                    const sampleRate = combinedAudioBuffer.sampleRate;
+                    const outLength = Math.floor(combinedAudioBuffer.length / playbackRate);
+                    const offlineCtx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, outLength, sampleRate);
+                    
+                    const source = offlineCtx.createBufferSource();
+                    source.buffer = combinedAudioBuffer;
+                    source.playbackRate.value = playbackRate;
+                    source.connect(offlineCtx.destination);
+                    source.start(0);
+
+                    const renderedBuffer = await offlineCtx.startRendering();
+                    const wavBlob = audioBufferToWav(renderedBuffer);
+                    downloadBlob(wavBlob, `english-conversation-${playbackRate}x.wav`);
+                    showToast("WAV形式でダウンロードしました", "success");
+                } catch (e) {
+                    showToast("WAVファイルの生成に失敗しました", "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            // MP3形式でダウンロード
+            const downloadMp3 = async () => {
+                if (!combinedAudioBuffer) return;
+                setIsLoading(true);
+                setLoadingProgress("MP3ファイルに変換中...");
+                try {
+                    // 現在の再生倍速を考慮してOfflineAudioContextでレンダリング
+                    const sampleRate = combinedAudioBuffer.sampleRate;
+                    const outLength = Math.floor(combinedAudioBuffer.length / playbackRate);
+                    const offlineCtx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, outLength, sampleRate);
+                    
+                    const source = offlineCtx.createBufferSource();
+                    source.buffer = combinedAudioBuffer;
+                    source.playbackRate.value = playbackRate;
+                    source.connect(offlineCtx.destination);
+                    source.start(0);
+
+                    const renderedBuffer = await offlineCtx.startRendering();
+                    const mp3Blob = await audioBufferToMp3(renderedBuffer);
+                    downloadBlob(mp3Blob, `english-conversation-${playbackRate}x.mp3`);
+                    showToast("MP3形式でダウンロードしました", "success");
+                } catch (e) {
+                    showToast(`MP3ファイルの生成に失敗しました: ${e.message}`, "error");
+                } finally {
+                    setIsLoading(false);
+                    setLoadingProgress("");
+                }
+            };
+
+            return (
+                <div className="min-h-screen pb-16">
+                    {/* Header */}
+                    <header className="bg-white border-b border-gray-200 py-6 mb-8 sticky top-0 z-10 shadow-sm">
+                        <div className="max-w-5xl mx-auto px-4 flex items-center justify-between">
+                            <div className="flex items-center space-x-3">
+                                <div className="bg-blue-600 text-white p-2 rounded-lg">
+                                    <Icons.Volume2 className="w-6 h-6" />
+                                </div>
+                                <div>
+                                    <h1 className="text-xl font-bold text-gray-800">英会話メーカー</h1>
+                                    <p className="text-xs text-gray-500">AI英会話シミュレーター＆オーディオジェネレーター</p>
+                                </div>
+                            </div>
+                            <span className="text-xs bg-emerald-100 text-emerald-800 font-semibold px-2.5 py-1 rounded-full flex items-center">
+                                <span className="w-1.5 h-1.5 bg-emerald-500 rounded-full mr-1.5 animate-pulse"></span>
+                                Gemini 2.5 Active
+                            </span>
+                        </div>
+                    </header>
+
+                    {/* Main Content */}
+                    <main className="max-w-5xl mx-auto px-4 grid grid-cols-1 gap-8">
+                        
+                        {/* SECTION 1: 話者の設定 */}
+                        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <h2 className="text-lg font-bold text-gray-800 flex items-center">
+                                    <span className="text-blue-600 mr-2">1.</span> 話者の設定
+                                </h2>
+                                <div className="flex items-center space-x-3">
+                                    <label htmlFor="speaker-count-select" className="text-sm font-medium text-gray-600">
+                                        話者の人数
+                                    </label>
+                                    <select
+                                        id="speaker-count-select"
+                                        value={speakerCount}
+                                        onChange={(e) => setSpeakerCount(parseInt(e.target.value, 10))}
+                                        className="bg-gray-50 border border-gray-300 text-gray-900 text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2"
+                                    >
+                                        <option value={1}>1 人</option>
+                                        <option value={2}>2 人</option>
+                                        <option value={3}>3 人</option>
+                                        <option value={4}>4 人</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                {speakers.slice(0, speakerCount).map((speaker, index) => (
+                                    <div key={speaker.id} className="p-4 bg-gray-50 rounded-lg border border-gray-100 relative">
+                                        <div className="mb-3">
+                                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
+                                                話者 {index + 1} の名前
+                                            </label>
+                                            <input
+                                                type="text"
+                                                value={speaker.name}
+                                                onChange={(e) => handleSpeakerChange(index, "name", e.target.value)}
+                                                className="w-full bg-white border border-gray-300 rounded-md px-3 py-1.5 text-sm font-medium text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                            />
+                                        </div>
+
+                                        <div className="mb-4">
+                                            <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">
+                                                音声の選択
+                                            </label>
+                                            <select
+                                                value={speaker.voiceName}
+                                                onChange={(e) => handleSpeakerChange(index, "voiceName", e.target.value)}
+                                                className="w-full bg-white border border-gray-300 rounded-md px-2 py-1.5 text-sm text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                            >
+                                                {VOICES.map(v => (
+                                                    <option key={v.voiceName} value={v.voiceName}>
+                                                        {v.voiceName} ({v.description.replace(/の声.*/, '')})
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="flex justify-between items-center text-xs text-gray-500">
+                                            <span className="truncate max-w-[120px]" title={VOICES.find(v => v.voiceName === speaker.voiceName)?.description}>
+                                                {VOICES.find(v => v.voiceName === speaker.voiceName)?.description}
+                                            </span>
+                                            <button
+                                                onClick={() => playPreview(speaker.voiceName)}
+                                                disabled={previewPlayingVoice !== null}
+                                                className="bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold px-2 py-1 rounded transition duration-200 flex items-center"
+                                            >
+                                                {previewPlayingVoice === speaker.voiceName ? (
+                                                    <>
+                                                        <Icons.Spinner className="w-3.5 h-3.5 mr-1" />
+                                                        再生中
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <Icons.Volume2 className="w-3.5 h-3.5 mr-1" />
+                                                        試聴
+                                                    </>
+                                                )}
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+
+                        {/* SECTION 2: AIで会話文を作成 */}
+                        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <h2 className="text-lg font-bold text-gray-800 flex items-center mb-4">
+                                <span className="text-blue-600 mr-2">2.</span> AIで会話文を作成
+                            </h2>
+                            <div className="flex flex-col md:flex-row gap-4 items-end">
+                                <div className="flex-1 w-full">
+                                    <label htmlFor="theme-input" className="block text-sm font-medium text-gray-600 mb-1.5">
+                                        会話のテーマ、シチュエーション、または条件
+                                    </label>
+                                    <input
+                                        id="theme-input"
+                                        type="text"
+                                        value={theme}
+                                        onChange={(e) => setTheme(e.target.value)}
+                                        placeholder="例) Airport check-in, Ordering a coffee, Lost in Kyoto"
+                                        className="w-full bg-gray-50 border border-gray-300 rounded-lg px-4 py-2.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white"
+                                    />
+                                </div>
+                                <button
+                                    onClick={generateConversation}
+                                    disabled={isLoading}
+                                    className="w-full md:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-lg text-sm shadow transition duration-200 flex items-center justify-center whitespace-nowrap"
+                                >
+                                    {isLoading ? (
+                                        <>
+                                            <Icons.Spinner />
+                                            作成中...
+                                        </>
+                                    ) : (
+                                        <>
+                                            <Icons.Wand />
+                                            会話を自動生成
+                                        </>
+                                    )}
+                                </button>
+                            </div>
+                        </section>
+
+                        {/* SECTION 3: 会話文の編集 */}
+                        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <div className="flex justify-between items-center mb-6">
+                                <h2 className="text-lg font-bold text-gray-800 flex items-center">
+                                    <span className="text-blue-600 mr-2">3.</span> 会話文の編集
+                                </h2>
+                                <button
+                                    onClick={addLine}
+                                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-3 py-1.5 rounded-lg text-xs transition duration-200 flex items-center"
+                                >
+                                    <Icons.Plus />
+                                    行を追加
+                                </button>
+                            </div>
+
+                            <div className="space-y-4 mb-6">
+                                {conversations.map((line, idx) => (
+                                    <div key={line.id} className="flex flex-col md:flex-row items-start gap-3 p-3 bg-gray-50 rounded-lg border border-gray-100">
+                                        <div className="flex items-center space-x-2 w-full md:w-1/4">
+                                            <span className="text-xs font-bold text-gray-400 bg-gray-200 w-5 h-5 rounded-full flex items-center justify-center shrink-0">
+                                                {idx + 1}
+                                            </span>
+                                            <select
+                                                value={line.speaker}
+                                                onChange={(e) => handleLineChange(line.id, "speaker", e.target.value)}
+                                                className="w-full bg-white border border-gray-300 rounded-md px-2 py-1.5 text-sm font-semibold text-gray-700 focus:outline-none"
+                                            >
+                                                {activeSpeakers.map(s => (
+                                                    <option key={s.id} value={s.name}>
+                                                        {s.name}
+                                                    </option>
+                                                ))}
+                                            </select>
+                                        </div>
+
+                                        <div className="flex-1 w-full">
+                                            <textarea
+                                                rows={2}
+                                                value={line.text}
+                                                onChange={(e) => handleLineChange(line.id, "text", e.target.value)}
+                                                className="w-full bg-white border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                                                placeholder="英語の発言を入力してください..."
+                                            />
+                                        </div>
+
+                                        <div className="flex md:flex-col gap-2 w-full md:w-auto self-stretch justify-end">
+                                            <button
+                                                onClick={() => improveEnglish(line.id, line.text)}
+                                                disabled={isLoading}
+                                                className="flex-1 md:flex-none text-xs bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-semibold px-2.5 py-1.5 rounded border border-emerald-200 transition duration-150 flex items-center justify-center whitespace-nowrap"
+                                                title="この発言の英語表現をAIで改善します"
+                                            >
+                                                <Icons.Sparkles />
+                                                英語を改善
+                                            </button>
+                                            <button
+                                                onClick={() => removeLine(line.id)}
+                                                className="text-xs bg-red-50 hover:bg-red-100 text-red-600 font-semibold p-1.5 rounded border border-red-200 transition duration-150 flex items-center justify-center shrink-0"
+                                                title="削除"
+                                            >
+                                                <Icons.Trash />
+                                            </button>
+                                        </div>
+                                    </div>
+                                ))}
+
+                                {conversations.length === 0 && (
+                                    <div className="text-center py-12 text-gray-400 bg-gray-50 rounded-lg border border-dashed border-gray-300">
+                                        会話が空です。自動生成するか、手動で行を追加してください。
+                                    </div>
+                                )}
+                            </div>
+
+                            <div className="flex flex-wrap gap-3 justify-between">
+                                <button
+                                    onClick={addLine}
+                                    className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold px-4 py-2 rounded-lg text-sm transition duration-200 flex items-center"
+                                >
+                                    <Icons.Plus />
+                                    行を追加する
+                                </button>
+
+                                <button
+                                    onClick={suggestNextLine}
+                                    disabled={isLoading || conversations.length === 0}
+                                    className="bg-blue-50 hover:bg-blue-100 text-blue-600 font-semibold px-4 py-2 rounded-lg text-sm transition duration-200 flex items-center"
+                                >
+                                    <Icons.Sparkles />
+                                    ✨ 続きを提案
+                                </button>
+                            </div>
+                        </section>
+
+                        {/* SECTION 4: 音声生成とダウンロード */}
+                        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                            <h2 className="text-lg font-bold text-gray-800 flex items-center mb-6">
+                                <span className="text-blue-600 mr-2">4.</span> 音声生成とダウンロード
+                            </h2>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
+                                <div>
+                                    <p className="text-sm text-gray-600 mb-4 leading-relaxed">
+                                        作成した英会話の全行の音声を一括で生成します。話者ごとに設定された声色で、文と文の間に自然なポーズ(0.5秒)を挟んだ1つの音声データ（WAV / MP3）を作成します。
+                                    </p>
+                                    <button
+                                        onClick={generateFullAudio}
+                                        disabled={isLoading || conversations.length === 0}
+                                        className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md transition duration-200 flex items-center justify-center text-base"
+                                    >
+                                        {isLoading ? (
+                                            <>
+                                                <Icons.Spinner className="w-5 h-5 mr-3" />
+                                                生成中...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Icons.Volume2 className="w-5 h-5 mr-2" />
+                                                全体の音声を生成
+                                            </>
+                                        )}
+                                    </button>
+                                </div>
+
+                                <div className="p-5 bg-gray-50 rounded-lg border border-gray-100 space-y-4">
+                                    <h3 className="font-semibold text-gray-700 text-sm">音声コントロール</h3>
+                                    
+                                    {/* 再生速度調整 */}
+                                    <div>
+                                        <div className="flex justify-between text-xs text-gray-500 mb-1">
+                                            <span>再生速度</span>
+                                            <span className="font-bold text-blue-600">{playbackRate.toFixed(1)}x</span>
+                                        </div>
+                                        <input
+                                            type="range"
+                                            min="0.5"
+                                            max="2.0"
+                                            step="0.1"
+                                            value={playbackRate}
+                                            onChange={(e) => handlePlaybackRateChange(parseFloat(e.target.value))}
+                                            className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                                        />
+                                    </div>
+
+                                    {/* プレビュー用audio */}
+                                    <div className="pt-2">
+                                        <span className="block text-xs text-gray-500 mb-1">プレビュー再生</span>
+                                        {audioUrl ? (
+                                            <audio src={audioUrl} controls className="w-full" />
+                                        ) : (
+                                            <div className="h-14 bg-white border border-gray-200 rounded-md flex items-center justify-center text-xs text-gray-400">
+                                                音声がまだ生成されていません
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    {/* ダウンロードボタン群 */}
+                                    <div className="grid grid-cols-2 gap-3 pt-2">
+                                        <button
+                                            onClick={downloadWav}
+                                            disabled={!combinedAudioBuffer || isLoading}
+                                            className="bg-white hover:bg-gray-100 text-gray-700 font-semibold py-2 px-4 rounded border border-gray-300 text-xs transition duration-150 disabled:opacity-50 flex items-center justify-center"
+                                        >
+                                            <Icons.Download />
+                                            WAV形式で保存
+                                        </button>
+                                        <button
+                                            onClick={downloadMp3}
+                                            disabled={!combinedAudioBuffer || isLoading}
+                                            className="bg-white hover:bg-gray-100 text-gray-700 font-semibold py-2 px-4 rounded border border-gray-300 text-xs transition duration-150 disabled:opacity-50 flex items-center justify-center"
+                                        >
+                                            <Icons.Download />
+                                            MP3形式で保存
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+                    </main>
+
+                    {/* Progress Global Overlay */}
+                    {isLoading && loadingProgress && (
+                        <div className="fixed inset-0 bg-black/40 backdrop-blur-sm flex items-center justify-center z-50">
+                            <div className="bg-white rounded-xl p-6 shadow-xl max-w-sm w-full mx-4 text-center">
+                                <Icons.Spinner className="w-10 h-10 text-blue-600 mx-auto mb-4" />
+                                <p className="text-gray-800 font-medium mb-1">{loadingProgress}</p>
+                                <p className="text-xs text-gray-400">しばらくお待ちください。API通信を行っています。</p>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Toast Notification Provider */}
+                    <div className="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm">
+                        {toasts.map(t => (
+                            <div key={t.id} className={`p-4 rounded-lg shadow-md text-sm font-medium flex items-center text-white transition-all duration-300 ${
+                                t.type === 'success' ? 'bg-emerald-600' :
+                                t.type === 'error' ? 'bg-rose-600' :
+                                t.type === 'warning' ? 'bg-amber-600' : 'bg-gray-800'
+                            }`}>
+                                <div className="flex-1">{t.message}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        // Render React Application
+        const root = ReactDOM.createRoot(document.getElementById("root"));
+        root.render(<App />);
+    </script>
+</body>
+</html>
